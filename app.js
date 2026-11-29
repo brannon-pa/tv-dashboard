@@ -53,6 +53,8 @@
 
   // Always-on behaviour.
   var IDLE_MS = 3 * 60 * 1000; // no button presses for this long -> ambient mode (dock hides)
+  var idleTest = /[?&]idle=(\d+)/.exec(window.location.search);  // testing: index.html?idle=5 (seconds)
+  if (idleTest) IDLE_MS = parseInt(idleTest[1], 10) * 1000;
   var NIGHT_START = 23;        // dim the screen from 11 PM ...
   var NIGHT_END = 6;           // ... until 6 AM
   var RELOAD_HOUR = 4;
@@ -291,6 +293,7 @@
     ambient = on;
     document.body.classList.toggle('ambient', on);
     drift();
+    renderCal();   // rest mode shows more events
   }
 
   function poke() {
@@ -884,6 +887,7 @@
   var CAL_RETRY_MS = 5 * 60 * 1000;
   var CAL_DAYS = 7;               // look this many days ahead
   var CAL_MAX_ROWS = 9;           // lines in the panel (day headings + events); OK shows the full agenda
+  var CAL_REST_ROWS = 16;         // in rest mode the panel grows to near full height and shows this many
   var CAL_COLORS = ['#5AC8FA', '#34C759', '#FF9F0A'];
 
   var calCfg = null;              // { cals: [{ name, url }], timesOnly }
@@ -958,7 +962,7 @@
     }
     var rows = calRows();
     var stale = calLast && Date.now() - calLast.t > 60 * 60 * 1000;
-    var room = CAL_MAX_ROWS - (stale ? 1 : 0);
+    var room = (ambient ? CAL_REST_ROWS : CAL_MAX_ROWS) - (stale ? 1 : 0);
     var shown = rows.length > room ? room - 1 : rows.length;     // keep a line for "+N more"
     if (shown > 0 && rows[shown - 1].day) shown--;               // don't end on a lone heading
     for (var i = 0; i < shown; i++) box.appendChild(rowEl(rows[i]));
@@ -966,7 +970,7 @@
       var moreToday = 0, moreLater = 0;
       for (var j = shown; j < rows.length; j++) if (!rows[j].day) { if (rows[j].today) moreToday++; else moreLater++; }
       box.appendChild(el('div', 'note', (moreToday ? '+' + moreToday + ' more today' : '+' + moreLater + ' more this week') +
-        ' · select and press OK to see all'));
+        (ambient ? '' : ' · select and press OK to see all')));
     }
     if (!rows.length) {
       box.appendChild(el('div', 'day first', 'Calendar'));

@@ -518,10 +518,12 @@ body.night #cal:after { background: rgba(0,0,0,0.66); }  /* match the night dimm
 }
 .jbtn.on { background: #fff; color: #000; text-shadow: none; }
 
-/* Rest (ambient) mode: calendar fades and shows only the next few lines */
+/* Rest (ambient) mode: the calendar grows to near full height (app.js shows up to
+   CAL_REST_ROWS lines) and the joke card fades away. */
 #cal { -webkit-transition: opacity 0.8s ease; transition: opacity 0.8s ease; }
-body.ambient #cal { opacity: 0.45; }
-body.ambient #calList > div:nth-child(n+6) { display: none; }
+body.ambient #cal { opacity: 0.9; max-height: 690px; }
+#joke { -webkit-transition: opacity 0.8s ease; transition: opacity 0.8s ease; }
+body.ambient #joke { opacity: 0; }
 
 /* Exit confirmation */
 #exitask {

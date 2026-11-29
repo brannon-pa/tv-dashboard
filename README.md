@@ -118,9 +118,11 @@ To reach it, select the calendar (**↑**) and press **←**. Then choose **Next
 
 ## Always-on behaviour
 
-- **Ambient mode:** after 3 minutes with no button presses, the dock fades away and the calendar
-  fades and shrinks to the next few events, leaving mostly the clock and wallpaper. The clock drifts slightly every few minutes. Any button
-  brings the dock back; that first press only wakes it.
+- **Ambient (rest) mode:** after 3 minutes with no button presses, the dock and the joke card fade
+  away and the calendar grows to near full height, showing up to 16 lines (`CAL_REST_ROWS` in
+  `app.js`). The clock drifts slightly every few minutes. Any button brings the normal layout back;
+  that first press only wakes it. To preview rest mode in a browser, open `index.html?idle=5`
+  (rest mode after 5 seconds).
 - **Night dimming:** the screen dims from 11 PM to 6 AM.
 - **Daily refresh:** the page reloads itself at 4 AM, so it stays fresh when left on for days.
 
