@@ -242,6 +242,8 @@ body.night #dim { opacity: 0.6; }
   background: rgba(20,22,26,0.45);
   box-shadow: 0 0 0 4px #fff;
 }
+#weather #wxTemp, #weather #wxDesc, #weather #wxRange { -webkit-transition: opacity 0.35s ease; transition: opacity 0.35s ease; }
+#weather.swap #wxTemp, #weather.swap #wxDesc, #weather.swap #wxRange { opacity: 0; }
 #wxTemp { font-size: 96px; font-weight: 200; line-height: 1; letter-spacing: -2px; }
 #wxDesc { margin-top: 10px; font-size: 32px; font-weight: 300; opacity: 0.9; }
 #wxRange { margin-top: 6px; font-size: 26px; font-weight: 300; opacity: 0.7; }

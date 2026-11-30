@@ -52,7 +52,7 @@
   var USE_TV_ICONS = false;
 
   // Always-on behaviour.
-  var IDLE_MS = 3 * 60 * 1000; // no button presses for this long -> ambient mode (dock hides)
+  var IDLE_MS = 10 * 1000;     // no button presses for this long -> rest (ambient) mode
   var idleTest = /[?&]idle=(\d+)/.exec(window.location.search);  // testing: index.html?idle=5 (seconds)
   if (idleTest) IDLE_MS = parseInt(idleTest[1], 10) * 1000;
   var NIGHT_START = 23;        // dim the screen from 11 PM ...
@@ -298,7 +298,13 @@
 
   function poke() {
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(function () { setAmbient(true); }, IDLE_MS);
+    idleTimer = setTimeout(goIdle, IDLE_MS);
+  }
+
+  // Rest mode waits while a menu or overlay is open (checks again shortly).
+  function goIdle() {
+    if (pickerOpen || agendaOpen || csOpen || exitOpen || diagOpen) { idleTimer = setTimeout(goIdle, IDLE_MS); return; }
+    setAmbient(true);
   }
 
   // ---------- Wallpapers (two layers, crossfade, preload only the next one) ----------
@@ -704,26 +710,80 @@
     }
     $('weather').className = area === 'weather' ? 'focus' : '';
     if (!fresh) {
+      wxCur = null;
       $('wxTemp').textContent = '';
       $('wxDesc').textContent = wxLoc.name;
       $('wxRange').textContent = 'Weather unavailable';
       return;
     }
-    $('wxTemp').textContent = Math.round(w.temp) + '°';
-    $('wxDesc').textContent = w.text || WX_TEXT[w.code] || '';
-    var range = [];
-    if (w.hi !== null && w.hi !== undefined) range.push('H ' + Math.round(w.hi) + '°');
-    if (w.lo !== null && w.lo !== undefined) range.push('L ' + Math.round(w.lo) + '°');
-    $('wxRange').textContent = range.join('  ');
+    wxCur = w;
+    drawWxSlide();
   }
+
+  // The weather card cycles: now, then each upcoming day (every WX_ROTATE_MS).
+  var WX_ROTATE_MS = 5000;
+  var wxCur = null;       // last fresh reading
+  var wxSlide = 0;        // 0 = now, 1.. = upcoming days
+
+  function ymdLocal(d) {
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+
+  function wxUpcoming() {
+    var out = [], today = ymdLocal(new Date());
+    var days = (wxCur && wxCur.days) || [];
+    for (var i = 0; i < days.length && out.length < 6; i++) if (days[i].d > today) out.push(days[i]);
+    return out;
+  }
+
+  function rangeText(hi, lo) {
+    var r = [];
+    if (hi !== null && hi !== undefined) r.push('H ' + Math.round(hi) + '°');
+    if (lo !== null && lo !== undefined) r.push('L ' + Math.round(lo) + '°');
+    return r.join('  ');
+  }
+
+  function drawWxSlide() {
+    var w = wxCur;
+    if (!w) return;
+    var up = wxUpcoming();
+    if (wxSlide > up.length) wxSlide = 0;
+    if (wxSlide === 0) {
+      $('wxTemp').textContent = Math.round(w.temp) + '°';
+      $('wxDesc').textContent = (up.length ? 'Now · ' : '') + (w.text || WX_TEXT[w.code] || '');
+      $('wxRange').textContent = rangeText(w.hi, w.lo);
+      return;
+    }
+    var day = up[wxSlide - 1];
+    var p = day.d.split('-');
+    var name = DAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
+    $('wxTemp').textContent = day.hi !== null && day.hi !== undefined ? Math.round(day.hi) + '°' : '';
+    $('wxDesc').textContent = name + ' · ' + (day.text || WX_TEXT[day.code] || '');
+    $('wxRange').textContent = rangeText(day.hi, day.lo);
+  }
+
+  function rotateWx() {
+    if (!wxCur || pickerOpen) return;
+    var n = wxUpcoming().length;
+    if (!n) { if (wxSlide) { wxSlide = 0; drawWxSlide(); } return; }
+    var box = $('weather');
+    box.classList.add('swap');
+    setTimeout(function () {
+      wxSlide = (wxSlide + 1) % (n + 1);
+      drawWxSlide();
+      box.classList.remove('swap');
+    }, 350);
+  }
+  setInterval(rotateWx, WX_ROTATE_MS);
 
   function fetchWeather() {
     clearTimeout(wxTimer);
     wxTimer = setTimeout(fetchWeather, WX_REFRESH_MS);
     if (!wxLoc) { renderWeather(null); return; }
     var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + wxLoc.lat + '&longitude=' + wxLoc.lon +
-      '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min' +
-      '&temperature_unit=fahrenheit&timezone=auto&forecast_days=1';
+      '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min' +
+      '&temperature_unit=fahrenheit&timezone=auto&forecast_days=7';
     function done(w) {
       if (!w) {
         // Both sources failed: keep showing the last good reading, and retry sooner than usual.
@@ -738,8 +798,14 @@
     if (FORCE_NWS) { fetchNWS(done); return; }
     getURL(url, 15000, function (err, d) {
       if (err || !d || !d.current || !d.daily) { fetchNWS(done); return; } // backup source
-      done({ t: Date.now(), temp: d.current.temperature_2m, text: WX_TEXT[d.current.weather_code] || '',
-             hi: d.daily.temperature_2m_max[0], lo: d.daily.temperature_2m_min[0] });
+      var days = [];
+      for (var i = 0; d.daily.time && i < d.daily.time.length; i++) {
+        days.push({ d: d.daily.time[i], text: WX_TEXT[d.daily.weather_code ? d.daily.weather_code[i] : -1] || '',
+                    hi: d.daily.temperature_2m_max[i], lo: d.daily.temperature_2m_min[i] });
+      }
+      done({ t: Date.now(), temp: d.current.temperature_2m, code: d.current.weather_code,
+             text: WX_TEXT[d.current.weather_code] || '',
+             hi: d.daily.temperature_2m_max[0], lo: d.daily.temperature_2m_min[0], days: days });
     });
   }
 
@@ -757,8 +823,16 @@
             if (ps[i].isDaytime && hi === null) hi = ps[i].temperature;
             if (!ps[i].isDaytime && lo === null) lo = ps[i].temperature;
           }
+          // Upcoming days: each daytime period, with the following night's low.
+          var days = [];
+          for (var j = 0; j < ps.length; j++) {
+            if (!ps[j].isDaytime) continue;
+            var night = ps[j + 1] && !ps[j + 1].isDaytime ? ps[j + 1].temperature : null;
+            days.push({ d: String(ps[j].startTime || '').slice(0, 10), hi: ps[j].temperature, lo: night,
+                        text: String(ps[j].shortForecast || '').split(' then ')[0] });
+          }
           cb({ t: Date.now(), temp: now.temperature, text: String(now.shortForecast || '').split(' then ')[0],
-               hi: hi, lo: lo });
+               hi: hi, lo: lo, days: days });
         });
       });
     }

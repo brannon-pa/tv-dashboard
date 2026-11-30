@@ -57,6 +57,11 @@ If Open-Meteo is unreachable, the dashboard falls back to the US
 [National Weather Service](https://www.weather.gov/documentation/services-web-api) (also free).
 After a failure it retries every 5 minutes.
 
+Every 5 seconds the card fades to the next slide: **Now** (current temperature and conditions), then
+each of the next six days by name with its high, low and expected conditions, then back to Now.
+Change `WX_ROTATE_MS` in `app.js` to adjust the pace. Rain effects and the Hawaii wallpapers always
+follow the current weather, not the day being shown.
+
 **Weather effects:** when it's raining, snowing, stormy or foggy where you are, a light animation
 plays over the wallpaper: drizzle, rain, heavy rain, rain with lightning flashes, falling snow or
 drifting fog. Clear and cloudy weather show none. Rain is drawn in three depths (fine, slow streaks far away; a few long, soft ones up close) and
@@ -118,10 +123,11 @@ To reach it, select the calendar (**↑**) and press **←**. Then choose **Next
 
 ## Always-on behaviour
 
-- **Ambient (rest) mode:** after 3 minutes with no button presses, the dock and the joke card fade
+- **Ambient (rest) mode:** after 10 seconds with no button presses (`IDLE_MS` in `app.js`), the dock and the joke card fade
   away and the calendar grows to near full height, showing up to 16 lines (`CAL_REST_ROWS` in
   `app.js`). The clock drifts slightly every few minutes. Any button brings the normal layout back;
-  that first press only wakes it. To preview rest mode in a browser, open `index.html?idle=5`
+  that first press only wakes it. Rest mode waits while a menu (agenda, ZIP picker, calendar setup,
+  exit prompt or diagnostics) is open. To preview rest mode in a browser, open `index.html?idle=5`
   (rest mode after 5 seconds).
 - **Night dimming:** the screen dims from 11 PM to 6 AM.
 - **Daily refresh:** the page reloads itself at 4 AM, so it stays fresh when left on for days.
