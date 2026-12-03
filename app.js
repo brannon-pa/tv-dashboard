@@ -57,6 +57,12 @@
   if (idleTest) IDLE_MS = parseInt(idleTest[1], 10) * 1000;
   var NIGHT_START = 23;        // dim the screen from 11 PM ...
   var NIGHT_END = 6;           // ... until 6 AM
+  // Low-power overnight: while resting between these hours the screen goes nearly black
+  // (no photos, effects, blur or animation; just a dim clock, weather and calendar).
+  var LOW_POWER = true;
+  var LOW_POWER_START = 22;    // 10 PM ...
+  var LOW_POWER_END = 7;       // ... until 7 AM
+  var lowPowerTest = /[?&]lowpower=1/.test(window.location.search);  // testing: index.html?lowpower=1&idle=5
   var RELOAD_HOUR = 4;
   var WX_EFFECTS = true;
   var SHOW_JOKE = true;        // joke of the day under the date
@@ -211,6 +217,7 @@
     // Night dimming.
     var night = NIGHT_START > NIGHT_END ? (h >= NIGHT_START || h < NIGHT_END) : (h >= NIGHT_START && h < NIGHT_END);
     document.body.classList.toggle('night', night);
+    updatePower();
 
     // Drop finished events and roll "Tomorrow" into "Today".
     renderCal();
@@ -293,7 +300,18 @@
     ambient = on;
     document.body.classList.toggle('ambient', on);
     drift();
+    updatePower();
     renderCal();   // rest mode shows more events
+  }
+
+  var lowPower = false;
+  function inHours(h, a, b) { return a > b ? (h >= a || h < b) : (h >= a && h < b); }
+  function updatePower() {
+    var on = LOW_POWER && ambient && (lowPowerTest || inHours(new Date().getHours(), LOW_POWER_START, LOW_POWER_END));
+    if (on === lowPower) return;
+    lowPower = on;
+    document.body.classList.toggle('lowpower', on);
+    if (!on && wallIdx >= 0 && !wallFits(wallIdx)) nextWall();   // catch up on a missed change
   }
 
   function poke() {
@@ -349,7 +367,7 @@
   }
 
   function nextWall() {
-    if (!WALLPAPERS.length) return;
+    if (!WALLPAPERS.length || lowPower) return;   // no photo loading while in low-power mode
     var n = WALLPAPERS.length;
     var next = (wallIdx + 1) % n;
     for (var k = 1; k <= n; k++) {
@@ -764,7 +782,7 @@
   }
 
   function rotateWx() {
-    if (!wxCur || pickerOpen) return;
+    if (!wxCur || pickerOpen || lowPower) return;
     var n = wxUpcoming().length;
     if (!n) { if (wxSlide) { wxSlide = 0; drawWxSlide(); } return; }
     var box = $('weather');

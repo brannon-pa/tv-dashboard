@@ -542,3 +542,11 @@ body.ambient #joke { opacity: 0; }
 }
 #exitask h2 { margin: 0 0 28px; font-weight: 400; font-size: 38px; }
 #exitask .jbtn { font-size: 30px; padding: 12px 40px; margin: 0 10px; }
+
+/* Low-power overnight (resting, 10 PM-7 AM by default): nearly black screen. Hidden layers stop
+   their animations and image drawing; only dim text remains. */
+body.lowpower .wall, body.lowpower #shade, body.lowpower #wxfx, body.lowpower #dim,
+body.lowpower #calGlass, body.lowpower #joke { display: none; }
+body.lowpower #cal:after { display: none; }
+body.lowpower #clockbox, body.lowpower #weather, body.lowpower #cal { opacity: 0.35; }
+body.lowpower #clockbox, body.lowpower #weather, body.lowpower #cal { text-shadow: none; }

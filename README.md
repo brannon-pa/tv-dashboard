@@ -130,6 +130,15 @@ To reach it, select the calendar (**↑**) and press **←**. Then choose **Next
   exit prompt or diagnostics) is open. To preview rest mode in a browser, open `index.html?idle=5`
   (rest mode after 5 seconds).
 - **Night dimming:** the screen dims from 11 PM to 6 AM.
+- **Low-power overnight:** from 10 PM to 7 AM, whenever the dashboard is resting, the screen goes
+  nearly black: no photos, weather effects, glass blur, joke or weather slideshow, just a dim clock,
+  weather and calendar. That stops the image drawing and animation work. Any button brings back the
+  full dashboard until it rests again. Change `LOW_POWER_START` / `LOW_POWER_END` in `app.js`, or set
+  `LOW_POWER = false` to turn it off. To preview it in a browser, open `index.html?lowpower=1&idle=5`.
+  Most of a TV's power goes to the screen's backlight, which a web page can't control. The
+  biggest saving is the TV's own **Settings › General › Eco Solution › Energy Saving Mode** (or a
+  lower **Picture › Expert Settings › Backlight**/**Brightness**), changed by you on the TV. Also check
+  **Auto Power Off** there if the TV switches itself off overnight.
 - **Daily refresh:** the page reloads itself at 4 AM, so it stays fresh when left on for days.
 
 You can change these in the settings block at the top of `app.js` (`IDLE_MS`,
